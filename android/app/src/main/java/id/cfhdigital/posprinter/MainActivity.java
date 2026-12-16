@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQUEST_FILE_CHOOSER = 42;
     private Uri cameraPhotoUri;
+    private File cameraPhotoFile;
     private BluetoothAdapter adapter;
     private BluetoothSocket socket;
     private OutputStream output;
@@ -67,9 +68,9 @@ public class MainActivity extends Activity {
 
                     File cameraDir = new File(getCacheDir(), "camera");
                     if (!cameraDir.exists()) cameraDir.mkdirs();
-                    File photoFile = new File(cameraDir, "cfh-photo-" + System.currentTimeMillis() + ".jpg");
+                    cameraPhotoFile = new File(cameraDir, "cfh-photo-" + System.currentTimeMillis() + ".jpg");
                     cameraPhotoUri = FileProvider.getUriForFile(MainActivity.this,
-                            getPackageName() + ".fileprovider", photoFile);
+                            getPackageName() + ".fileprovider", cameraPhotoFile);
 
                     Intent cameraIntent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
                     cameraIntent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, cameraPhotoUri);
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     filePathCallback = null;
                     cameraPhotoUri = null;
+                    cameraPhotoFile = null;
                     Toast.makeText(MainActivity.this, "Tidak dapat membuka kamera/galeri: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     return false;
                 }
@@ -162,11 +164,9 @@ public class MainActivity extends Activity {
         if (requestCode == REQUEST_FILE_CHOOSER) {
             if (filePathCallback != null) {
                 Uri[] results = null;
-                if (resultCode == RESULT_OK && cameraPhotoUri != null) {
-                    File photo = new File(getCacheDir(), "camera");
-                    // The camera writes the full-resolution image to the FileProvider URI.
-                    String path = cameraPhotoUri.toString();
-                    if (path.startsWith("content://")) results = new Uri[]{cameraPhotoUri};
+                if (resultCode == RESULT_OK && cameraPhotoUri != null
+                        && cameraPhotoFile != null && cameraPhotoFile.exists() && cameraPhotoFile.length() > 0) {
+                    results = new Uri[]{cameraPhotoUri};
                 }
                 if (results == null && resultCode == RESULT_OK) {
                     results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
@@ -174,6 +174,7 @@ public class MainActivity extends Activity {
                 filePathCallback.onReceiveValue(results);
                 filePathCallback = null;
                 cameraPhotoUri = null;
+                cameraPhotoFile = null;
             }
         }
     }
