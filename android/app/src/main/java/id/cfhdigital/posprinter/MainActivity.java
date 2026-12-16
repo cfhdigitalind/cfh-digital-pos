@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.pm.PackageManager;
+import android.content.pm.ActivityInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -52,6 +53,9 @@ public class MainActivity extends Activity {
     private boolean connected() { return socket != null && socket.isConnected() && output != null; }
 
     private class PrinterBridge {
+        @JavascriptInterface public void setLandscape(boolean enabled) {
+            runOnUiThread(() -> setRequestedOrientation(enabled ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+        }
         @JavascriptInterface public boolean isConnected() { return connected(); }
         @JavascriptInterface public void choosePrinter() {
             runOnUiThread(() -> {
