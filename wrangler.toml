@@ -1,0 +1,8 @@
+name = "cfh-digital-pos"
+main = "worker.js"
+compatibility_date = "2026-12-16"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cfh-digital-pos"
+database_id = "7482356c-dcdf-4af2-bf3e-82922130c7ba"
