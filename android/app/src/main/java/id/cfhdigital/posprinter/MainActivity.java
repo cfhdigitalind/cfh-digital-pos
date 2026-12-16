@@ -14,7 +14,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
-import androidx.core.app.ActivityCompat;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Set;
@@ -42,7 +41,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new PrinterBridge(), "AndroidPrinter");
         adapter = BluetoothAdapter.getDefaultAdapter();
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BT);
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BT);
         }
         web.loadUrl("https://cfh-digital-pos.cfhdigitalind.workers.dev/");
     }
@@ -58,7 +57,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (adapter == null) { toast("Perangkat tidak mendukung Bluetooth"); return; }
                 if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BT);
+                    requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BT);
                     callback("window.onPrinterConnectionResult&&window.onPrinterConnectionResult(false,'Izin Bluetooth diperlukan')");
                     return;
                 }
