@@ -9,6 +9,8 @@ import android.bluetooth.BluetoothSocket;
 import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.net.Uri;
+import androidx.core.content.FileProvider;
+import java.io.File;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
 import android.os.Bundle;
@@ -33,6 +35,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int REQUEST_FILE_CHOOSER = 42;
+    private Uri cameraPhotoUri;
     private BluetoothAdapter adapter;
     private BluetoothSocket socket;
     private OutputStream output;
@@ -58,14 +61,28 @@ public class MainActivity extends Activity {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
                 try {
-                    Intent intent = params.createIntent();
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("image/*");
-                    startActivityForResult(intent, REQUEST_FILE_CHOOSER);
+                    Intent galleryIntent = new Intent(Intent.ACTION_GET_CONTENT);
+                    galleryIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                    galleryIntent.setType("image/*");
+
+                    File cameraDir = new File(getCacheDir(), "camera");
+                    if (!cameraDir.exists()) cameraDir.mkdirs();
+                    File photoFile = new File(cameraDir, "cfh-photo-" + System.currentTimeMillis() + ".jpg");
+                    cameraPhotoUri = FileProvider.getUriForFile(MainActivity.this,
+                            getPackageName() + ".fileprovider", photoFile);
+
+                    Intent cameraIntent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                    cameraIntent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, cameraPhotoUri);
+                    cameraIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
+                    Intent chooser = Intent.createChooser(galleryIntent, "Pilih foto produk");
+                    chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cameraIntent});
+                    startActivityForResult(chooser, REQUEST_FILE_CHOOSER);
                     return true;
                 } catch (Exception e) {
                     filePathCallback = null;
-                    Toast.makeText(MainActivity.this, "Tidak dapat membuka galeri atau kamera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    cameraPhotoUri = null;
+                    Toast.makeText(MainActivity.this, "Tidak dapat membuka kamera/galeri: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     return false;
                 }
             }
@@ -144,9 +161,19 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_FILE_CHOOSER) {
             if (filePathCallback != null) {
-                Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && cameraPhotoUri != null) {
+                    File photo = new File(getCacheDir(), "camera");
+                    // The camera writes the full-resolution image to the FileProvider URI.
+                    String path = cameraPhotoUri.toString();
+                    if (path.startsWith("content://")) results = new Uri[]{cameraPhotoUri};
+                }
+                if (results == null && resultCode == RESULT_OK) {
+                    results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                }
                 filePathCallback.onReceiveValue(results);
                 filePathCallback = null;
+                cameraPhotoUri = null;
             }
         }
     }
