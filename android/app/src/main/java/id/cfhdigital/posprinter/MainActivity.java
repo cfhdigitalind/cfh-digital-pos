@@ -7,6 +7,8 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,6 +16,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.CookieManager;
 import android.widget.Toast;
@@ -28,6 +31,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_BT = 41;
     private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private WebView web;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int REQUEST_FILE_CHOOSER = 42;
     private BluetoothAdapter adapter;
     private BluetoothSocket socket;
     private OutputStream output;
@@ -47,7 +52,24 @@ public class MainActivity extends Activity {
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(web, true);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("image/*");
+                    startActivityForResult(intent, REQUEST_FILE_CHOOSER);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "Tidak dapat membuka galeri atau kamera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    return false;
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new PrinterBridge(), "AndroidPrinter");
         adapter = BluetoothAdapter.getDefaultAdapter();
@@ -117,6 +139,17 @@ public class MainActivity extends Activity {
         });
     }
     private void toast(String msg) { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); }
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_FILE_CHOOSER) {
+            if (filePathCallback != null) {
+                Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+        }
+    }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
     @Override protected void onDestroy() { super.onDestroy(); try { if (socket != null) socket.close(); } catch (Exception ignored) {} worker.shutdown(); }
 }
